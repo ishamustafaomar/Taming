@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Taming — fan remake</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============================= MAIN MENU ============================= -->
+<div id="menu">
+  <canvas id="menuBg"></canvas>
+
+  <!-- top left: profile + server -->
+  <div class="menu-topleft">
+    <div class="row">
+      <div class="profile-chip" id="profileChip">
+        <div class="profile-avatar" id="profileAvatar"></div>
+        <div class="profile-info">
+          <div class="profile-name" id="profileName">Guest#0000</div>
+          <div class="xpbar"><div class="xpbar-fill" id="profileXpFill"></div></div>
+        </div>
+        <div class="profile-level" id="profileLevel">1</div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="sq-btn" id="homeBtn" title="Home">🏠</button>
+      <button class="server-btn" id="serverBtn">
+        <span class="server-avatar">🐣</span>
+        <span class="server-txt">
+          <b id="serverName">Atlanta#4</b>
+          <small>Official Server</small>
+        </span>
+        <span class="server-ping" id="serverPing">▂▄▆█</span>
+      </button>
+      <button class="sq-btn" id="menuSoundBtn" title="Sound">🔊</button>
+      <button class="sq-btn" id="menuSettingsBtn" title="Settings">⚙️</button>
+    </div>
+  </div>
+
+  <!-- top right: reward + golden apples -->
+  <div class="menu-topright">
+    <button class="claim-btn" id="claimBtn">CLAIM<br>YOUR REWARD!</button>
+    <div class="ga-counter">
+      <span class="ga-icon" id="gaIcon"></span>
+      <span id="gaCount">0</span>
+      <button class="ga-plus" id="gaPlusBtn">+</button>
+    </div>
+  </div>
+
+  <!-- center column -->
+  <div class="menu-center">
+    <div id="logo">
+      <span class="logo-txt">TAMING</span><span class="logo-io">.io</span>
+    </div>
+    <div class="center-label">Set a username</div>
+    <input id="usernameInput" maxlength="16" spellcheck="false" placeholder="silverbeaverweav">
+    <div class="center-label">Select a pet</div>
+    <button class="pet-select" id="petSelectBtn">
+      <span class="pet-select-icon" id="petSelectIcon"></span>
+      <span class="pet-select-txt">
+        <b id="petSelectName">Wolf</b>
+        <small>Click to change your pet</small>
+      </span>
+      <span class="pet-select-badge" id="petSelectBadge"></span>
+    </button>
+    <button class="play-btn" id="playBtn"><span id="playBtnDeco"></span>Play</button>
+  </div>
+
+  <!-- middle-right column: cosmetics / shop / challenges -->
+  <div class="menu-midright">
+    <button class="q-btn" id="helpBtn">?</button>
+    <button class="news-btn" id="newsBtn">DAILY NEWS <span class="news-icon">📰</span></button>
+    <button class="big-card-btn cosmetics" id="cosmeticsBtn"><span>COSMETICS</span></button>
+    <button class="big-card-btn shop" id="shopBtn"><span class="notif">!</span><span>SHOP</span></button>
+    <button class="big-card-btn challenges" id="challengesBtn">
+      <span class="ch-title">🏆 CHALLENGES</span>
+      <span class="ch-timer" id="challengeTimer">23h 59min 59s</span>
+      <span class="ch-count" id="challengeCount">0/8</span>
+    </button>
+  </div>
+
+  <!-- far right column -->
+  <div class="menu-right">
+    <div class="also-play">
+      <div class="also-play-label">Also play</div>
+      <div class="also-play-box" id="alsoPlayBox"></div>
+    </div>
+    <div class="row social-row">
+      <button class="sq-btn" id="changelogBtn" title="Changelog">📋</button>
+      <button class="sq-btn" title="Community">💬</button>
+      <button class="sq-btn" title="Videos">▶️</button>
+    </div>
+    <button class="wide-btn" id="inviteBtn">INVITE FRIEND</button>
+    <button class="wide-btn" id="leaderboardBtn">LEADERBOARD</button>
+    <button class="wide-btn" id="referralBtn">REFERRAL</button>
+    <div class="featured">
+      <div class="featured-label">Featured Video</div>
+      <div class="featured-box" id="featuredBox"><span>FUNNY<br>M🙂MENTS</span></div>
+    </div>
+  </div>
+
+  <div class="menu-bottomright">
+    <a id="partnersLink">PARTNERS</a>
+    <a id="policyLink">POLICY</a>
+  </div>
+</div>
+
+<!-- ============================= GAME ============================= -->
+<canvas id="gameCanvas" class="hidden"></canvas>
+
+<div id="hud" class="hidden">
+  <!-- top-left: pets -->
+  <div id="petPanel"></div>
+  <div id="cmdBar"></div>
+
+  <!-- top-right -->
+  <div id="topRight">
+    <div id="iconBar"></div>
+    <div id="leaderboard"></div>
+    <div id="skullRow"><span id="skullCount">0</span><span class="skull-icon" id="skullIcon"></span></div>
+  </div>
+
+  <!-- bottom-left minimap -->
+  <div id="minimapBox">
+    <div class="mm-server" id="mmServer">Atlanta #4</div>
+    <div class="mm-btns">
+      <button class="mm-btn" id="mmAlertBtn">!</button>
+      <button class="mm-btn" id="mmLeaveBtn">✕</button>
+      <button class="mm-btn" id="mmMapBtn">🗺</button>
+    </div>
+    <div class="mm-biomebar" id="mmBiomeBar"></div>
+    <canvas id="minimap" width="150" height="150"></canvas>
+  </div>
+
+  <!-- bottom-center -->
+  <div id="bottomCenter">
+    <div id="statusBars">
+      <div class="stat-bar"><div class="stat-fill hp" id="hpFill"></div></div>
+      <div class="stat-bar small"><div class="stat-fill food" id="foodFill"></div></div>
+    </div>
+    <div id="ageWrap">
+      <div id="ageLabel">Age 0</div>
+      <div id="ageBar"><div id="ageFill"></div></div>
+    </div>
+    <div id="hotbar"></div>
+  </div>
+
+  <button id="pawBtn" class="hidden"></button>
+
+  <!-- bottom-right resources -->
+  <div id="resPanel"></div>
+
+  <!-- chat -->
+  <div id="chatWrap" class="hidden"><input id="chatInput" maxlength="60" placeholder="Say something..."></div>
+</div>
+
+<!-- toasts overlay both the menu and the game -->
+<div id="toasts"></div>
+
+<!-- death screen -->
+<div id="deathScreen" class="hidden">
+  <div class="death-box">
+    <h1>You died!</h1>
+    <div id="deathStats"></div>
+    <button id="respawnBtn">Respawn</button>
+    <button id="exitBtn">Main menu</button>
+  </div>
+</div>
+
+<!-- ============================= MODALS ============================= -->
+<div id="modalOverlay" class="hidden">
+  <div class="modal" id="modalBox">
+    <div class="modal-tab" id="modalTitle">SHOP</div>
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/data.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/world.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
