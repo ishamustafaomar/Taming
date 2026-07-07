@@ -81,16 +81,16 @@ window.T = window.T || {};
       this.xp += n;
       while (this.age < D.MAX_AGE && this.xp >= D.AGE_XP[this.age + 1]) {
         this.age++;
+        // upgrade tool automatically to best unlocked (before the hotbar rebuild reads it)
+        const prog = D.TOOL_PROGRESSION;
+        for (let i = prog.length - 1; i >= 0; i--) {
+          if (D.ITEMS[prog[i]].unlockAge <= this.age) { this.tool = prog[i]; break; }
+        }
         if (this.human) {
           T.sfx.play('ageup');
           T.ui.toast('Age ' + this.age + ' — new items unlocked!');
           T.ui.buildHotbar();
           T.game.challengeStat('age', this.age, true);
-        }
-        // upgrade tool automatically to best unlocked
-        const prog = D.TOOL_PROGRESSION;
-        for (let i = prog.length - 1; i >= 0; i--) {
-          if (D.ITEMS[prog[i]].unlockAge <= this.age) { this.tool = prog[i]; break; }
         }
       }
     }
@@ -224,13 +224,13 @@ window.T = window.T || {};
           this.target = src;
         }
       }
-      // pet: fight back, owner pets assist
-      if (this.owner && src && src !== this.owner) {
+      // pet: fight back, owner pets assist (never against same-owner allies)
+      if (this.owner && src && src !== this.owner && !T.ai.isAlly(this, src)) {
         if (this.command !== 'stop') this.target = src;
         for (const p of this.owner.pets) if (p !== this && p.command === 'defend') p.target = src;
       }
       if (this.hp <= 0) this.die(src);
-      else if (this.owner && this.owner.human) T.ui.refreshPetPanel();
+      else if (this.owner && this.owner.human) T.ui.refreshPetHp();
     }
 
     die(src) {
@@ -249,7 +249,12 @@ window.T = window.T || {};
       }
       if (this.owner) {
         const i = this.owner.pets.indexOf(this);
-        if (i >= 0) this.owner.pets.splice(i, 1);
+        if (i >= 0) {
+          this.owner.pets.splice(i, 1);
+          // keep the same pet selected when an earlier one dies
+          if (this.owner.selectedPet > i) this.owner.selectedPet--;
+          this.owner.selectedPet = Math.max(0, Math.min(this.owner.selectedPet, this.owner.pets.length - 1));
+        }
         if (this.owner.human) { T.ui.toast(this.displayName() + ' has fallen...'); T.ui.refreshPetPanel(); }
       }
       T.game.onAnimalDeath(this);

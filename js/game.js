@@ -41,6 +41,7 @@ T.game = (function () {
     p.hat = null; p.cosmetic = opts.cosmetic || null;
     G.player = p;
     G.players.push(p);
+    G.cam.x = p.x; G.cam.y = p.y;
 
     // starting pet from the menu selection
     if (opts.pet && D.ANIMALS[opts.pet]) {
@@ -94,13 +95,21 @@ T.game = (function () {
     owner.pets.push(pet);
     if (owner.human) {
       T.ui.refreshPetPanel();
-      if (announce) { T.sfx.play('tame'); T.ui.toast('You tamed a ' + pet.def.name + '!'); challengeStat('tames', 1); }
+      if (announce) {
+        T.sfx.play('tame');
+        T.ui.toast('You tamed a ' + pet.def.name + '!');
+        T.ui.unlockPet(pet.species);
+        challengeStat('tames', 1);
+      }
     }
   }
 
   function stopGame() {
     running = false;
     unbindInput();
+    input.keys = {};
+    input.lmb = false;
+    input.shift = false;
   }
 
   function exitToMenu() {
@@ -189,7 +198,7 @@ T.game = (function () {
     if (p.attackCd > 0) return;
 
     if (def.kind === 'food') {
-      if (p.res.food <= 0) { T.sfx.play('deny'); return; }
+      if (p.res.food <= 0) { p.attackCd = 0.35; T.sfx.play('deny'); return; }
       p.attackCd = 0.35;
       p.res.food--;
       const heal = def.heal * (p.hasEffect('chef') ? 2 : 1);
@@ -208,7 +217,7 @@ T.game = (function () {
       return;
     }
     if (def.kind === 'ranged') {
-      if (p.res.food <= 0) { T.sfx.play('deny'); return; }
+      if (p.res.food <= 0) { p.attackCd = def.cd; T.sfx.play('deny'); return; }
       p.attackCd = def.cd;
       p.res.food--;
       G.projectiles.push(new T.Projectile(p, p.x + Math.cos(p.angle) * 34, p.y + Math.sin(p.angle) * 34, p.angle, 'apple'));
@@ -313,9 +322,9 @@ T.game = (function () {
   function placeBuilding(p, kind, x, y, feedback) {
     const def = D.ITEMS[kind];
     // afford?
-    for (const r in def.cost) if ((p.res[r] || 0) < def.cost[r]) { if (feedback) { T.sfx.play('deny'); T.ui.toast('Not enough resources'); } return false; }
+    for (const r in def.cost) if ((p.res[r] || 0) < def.cost[r]) { if (feedback) { p.attackCd = 0.3; T.sfx.play('deny'); T.ui.toast('Not enough resources'); } return false; }
     // valid ground?
-    if (WD().isWater(x, y)) { if (feedback) { T.sfx.play('deny'); } return false; }
+    if (WD().isWater(x, y)) { if (feedback) { p.attackCd = 0.3; T.sfx.play('deny'); } return false; }
     let blocked = false;
     WD().gridQuery(x, y, 140, (o) => {
       if (U.dist(x, y, o.x, o.y) < o.r + def.br - 4) { blocked = true; return false; }
@@ -323,7 +332,7 @@ T.game = (function () {
     for (const e of combatants()) {
       if (e !== p && !e.dead && U.dist(x, y, e.x, e.y) < e.r + def.br - 6) { blocked = true; break; }
     }
-    if (blocked) { if (feedback) { T.sfx.play('deny'); } return false; }
+    if (blocked) { if (feedback) { p.attackCd = 0.3; T.sfx.play('deny'); } return false; }
 
     for (const r in def.cost) p.res[r] -= def.cost[r];
     const b = new T.Building(kind, p, x, y);
@@ -486,7 +495,7 @@ T.game = (function () {
       if (input.keys['d'] || input.keys['arrowright']) dx++;
       if (dx || dy) {
         const l = Math.hypot(dx, dy);
-        const sp = 205 * p.speedMult();
+        const sp = 205 * p.speedMult() * (p._slowT > 0 ? 0.6 : 1);
         tryMove(p, p.x + (dx / l) * sp * dt, p.y + (dy / l) * sp * dt);
         p.walk = (p.walk || 0) + sp * dt;
       }
@@ -509,13 +518,18 @@ T.game = (function () {
         continue;
       }
       pl.attackCd = Math.max(0, pl.attackCd - dt);
+      if (pl._slowT) pl._slowT = Math.max(0, pl._slowT - dt);
       if (pl.swingT > 0) {
         pl.swingT -= dt;
         if (!pl.swingHitDone && pl.swingT <= 0.13) { pl.swingHitDone = true; resolveSwing(pl); }
       }
       // hunger / regen / poison
       pl.food = Math.max(0, pl.food - dt * 0.45);
-      if (pl.food <= 0) pl.damage(dt * 60 * 0.033, null); // starving
+      if (pl.food <= 0) {
+        // starvation ticks once per second (damage() clamps to a 1 HP minimum per call)
+        pl._starveTick = (pl._starveTick || 0) - dt;
+        if (pl._starveTick <= 0) { pl._starveTick = 1; pl.damage(2, null); }
+      }
       else if (pl.food > 55 && pl.hp < pl.maxHp) pl.hp = Math.min(pl.maxHp, pl.hp + dt * 2.4);
       if (pl.hasEffect('regen')) pl.hp = Math.min(pl.maxHp, pl.hp + dt * 2);
       if (pl.poisonT > 0) {
@@ -546,6 +560,9 @@ T.game = (function () {
       if (q.t <= 0) { spawnWild(q.sp); G.respawnQueue.splice(i, 1); }
     }
 
+    // node hit-shake decay (dt-based so it's refresh-rate independent)
+    for (const n of WD().nodes()) if (n.shake > 0) n.shake -= dt;
+
     // buildings: windmills generate gold
     for (const b of G.buildings) {
       if (b.kind === 'windmill') {
@@ -554,8 +571,9 @@ T.game = (function () {
         if (b.gpT >= 5) {
           b.gpT = 0;
           if (b.owner && !b.owner.dead) {
-            b.owner.addRes('gold', 1);
-            if (b.owner === G.player) { addText(b.x, b.y - 40, '+1', '#f2c94c'); T.ui.updateHUD(); }
+            const gp = (D.ITEMS[b.kind] && D.ITEMS[b.kind].gp) || 1;
+            b.owner.addRes('gold', gp);
+            if (b.owner === G.player) { addText(b.x, b.y - 40, '+' + gp, '#f2c94c'); T.ui.updateHUD(); }
           }
         }
       }
@@ -774,7 +792,7 @@ T.game = (function () {
     const sz = (o.kind === 'tree' || o.kind === 'snowtree') ? o.r * 5 : (o.kind === 'cactus' ? o.r * 3.4 : o.r * 3.1);
     const k = sz / base;
     let shake = 0;
-    if (o.shake > 0) { o.shake -= 0.016; shake = Math.sin(o.shake * 60) * 4 * o.shake; }
+    if (o.shake > 0) shake = Math.sin(o.shake * 60) * 4 * o.shake;
     ctx.save();
     ctx.translate(o.x + shake, o.y);
     if (o.kind === 'log') ctx.rotate(o.rot);
@@ -806,7 +824,8 @@ T.game = (function () {
     const spr = T.assets.get('animal', a.species, a.baby, a.sleeping);
     if (!spr) return;
     const lm = D.LEVEL_MULT[a.level].s;
-    const k = (a.def.r * 3.2 * lm * (a.baby ? 0.62 : 1)) / spr.width * (a.species === 'mammoth' ? 1.35 : 1);
+    // baby shrink is already baked into the sprite raster — don't apply it twice
+    const k = (a.def.r * 3.2 * lm) / spr.width * (a.species === 'mammoth' ? 1.35 : 1);
     const bob = 1 + Math.sin((a.walk || 0) * 0.09) * 0.035;
     ctx.save();
     ctx.translate(a.x, a.y);

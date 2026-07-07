@@ -48,7 +48,8 @@ T.ai = (function () {
     e.angle += U.angleDiff(e.angle, a) * Math.min(1, dt * 10);
     let sp = speed;
     const b = T.world.biomeAt(e.x, e.y);
-    if (b === 'river') sp *= 0.55;
+    // players' callers already include the river penalty via speedMult()
+    if (b === 'river' && !e.isPlayer) sp *= 0.55;
     if (e._slowT > 0) sp *= 0.6;
     if (e._dashT > 0) sp *= 2.6;
     const nx = e.x + Math.cos(a) * sp * dt;
@@ -152,6 +153,9 @@ T.ai = (function () {
       if (moveToward(p, p.moveTarget.x, p.moveTarget.y, p.speed, dt)) { p.command = 'follow'; p.moveTarget = null; }
       return;
     }
+
+    // drop targets that died or became allies (e.g. the owner tamed them mid-chase)
+    if (p.target && (p.target.dead || isAlly(p, p.target))) p.target = null;
 
     // fight current target
     if ((cmd === 'attack' || cmd === 'defend' || cmd === 'follow') && p.target && !p.target.dead) {
@@ -260,7 +264,7 @@ T.ai = (function () {
         const a = brain.target;
         if (!a || a.dead || !a.sleeping || a.owner) { brain.state = 'idle'; break; }
         const d = U.dist(b.x, b.y, a.x, a.y);
-        if (d > 60) moveToward(b, a.x, a.y, 160, dt);
+        if (d > 60) moveToward(b, a.x, a.y, 160 * b.speedMult(), dt);
         else { T.game.tryTame(b, a); brain.state = 'idle'; brain.t = 1; }
         break;
       }
@@ -278,7 +282,7 @@ T.ai = (function () {
       }
       default: { // idle: pick a new plan
         if (brain.t > 0) {
-          if (brain.dest) moveToward(b, brain.dest.x, brain.dest.y, 150, dt);
+          if (brain.dest) moveToward(b, brain.dest.x, brain.dest.y, 150 * b.speedMult(), dt);
           break;
         }
         brain.t = U.rand(4, 10);

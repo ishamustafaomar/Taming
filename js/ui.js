@@ -25,6 +25,14 @@ T.ui = (function () {
   }
   function store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
+  function unlockPet(key) {
+    if (!save.unlockedPets.includes(key)) {
+      save.unlockedPets.push(key);
+      store();
+      toast(T.data.ANIMALS[key].name + ' unlocked in the Tamodex!');
+    }
+  }
+
   function addGA(n) {
     save.ga += n;
     store();
@@ -241,6 +249,11 @@ T.ui = (function () {
     $('gameCanvas').classList.remove('hidden');
     $('hud').classList.remove('hidden');
     $('deathScreen').classList.add('hidden');
+    // always start with the chat closed, whatever state the last session ended in
+    $('chatWrap').classList.add('hidden');
+    $('chatInput').value = '';
+    $('chatInput').blur();
+    lastLbSig = '';
     $('mmServer').textContent = T.game.serverName;
     buildHotbar(); refreshPetPanel(); updateHUD(); updateLeaderboard();
   }
@@ -446,11 +459,18 @@ T.ui = (function () {
     });
   }
 
+  let lastLbSig = '';
   function updateLeaderboard() {
     const lb = $('leaderboard');
     const players = T.game.players.slice().sort((a, b) => b.score - a.score);
-    lb.innerHTML = '';
     const me = T.game.player;
+    // skip the DOM rebuild when the standings haven't changed
+    const sig = players.slice(0, 10)
+      .map(p => p.name + '|' + p.score + '|' + (p.pets.length ? p.pets[0].def.type : 'normal'))
+      .join(';') + '#' + players.indexOf(me);
+    if (sig === lastLbSig) return;
+    lastLbSig = sig;
+    lb.innerHTML = '';
     players.slice(0, 10).forEach((p, i) => {
       const row = U.el('div', 'lb-row' + (p === me ? ' me' : ''), lb);
       const badge = U.el('span', 'lb-badge', row);
@@ -593,14 +613,17 @@ T.ui = (function () {
       const unowned = pool.filter(c => !save.owned.includes(c.id));
       if (unowned.length) pool = unowned;
     }
+    const basePool = pool;
     const got = [];
     for (let i = 0; i < ch.rolls; i++) {
+      if (ch.unique && pool.length === 0) pool = basePool; // all distinct options exhausted
       // rarity-weighted roll
       const weights = pool.map(c => [8, 4, 2.2, 1.2, 0.6][D.RARITIES.indexOf(c.rarity)]);
       let sum = weights.reduce((a, b) => a + b, 0), r = Math.random() * sum, item = pool[0];
       for (let j = 0; j < pool.length; j++) { r -= weights[j]; if (r <= 0) { item = pool[j]; break; } }
       got.push(item);
       if (!save.owned.includes(item.id)) save.owned.push(item.id);
+      if (ch.unique) pool = pool.filter(c => c.id !== item.id); // no repeats within one opening
     }
     return got;
   }
@@ -832,9 +855,9 @@ T.ui = (function () {
 
   return {
     bindMenu, enterGame, exitGame,
-    buildHotbar, updateHotbarSel, refreshPetPanel, updateHUD, updateLeaderboard,
+    buildHotbar, updateHotbarSel, refreshPetPanel, refreshPetHp, updateHUD, updateLeaderboard,
     showPaw, hidePaw, toast, tick, toggleChat, showDeath,
-    challengeStat, addGA,
+    challengeStat, addGA, unlockPet,
     openShop, openCosmetics, openChallenges, openTamodex, openHelp, openSettings,
   };
 })();

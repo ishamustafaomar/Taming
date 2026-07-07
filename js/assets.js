@@ -229,11 +229,13 @@ T.assets = (function () {
   };
 
   // ================= RESOURCE NODES =================
-  function treeGrass(x, w, h, size) {
+  function treeGrass(x, w, h, v) {
     const c = w / 2, r = w / 2 - 8;
-    star(x, c, c, r, r * 0.62, 7, 0.3, '#5d8f38', 6);
-    star(x, c, c, r * 0.68, r * 0.44, 7, 0.75, '#79ad46', 0);
-    star(x, c, c, r * 0.34, r * 0.2, 7, 0.3, '#8fc257', 0);
+    const n = 6 + (v || 0);              // 6/7/8 canopy lobes per variant
+    const rot = 0.3 + (v || 0) * 0.45;
+    star(x, c, c, r, r * 0.62, n, rot, '#5d8f38', 6);
+    star(x, c, c, r * 0.68, r * 0.44, n, rot + 0.45, '#79ad46', 0);
+    star(x, c, c, r * 0.34, r * 0.2, n, rot, '#8fc257', 0);
   }
   function treeSnow(x, w, h) {
     const c = w / 2, r = w / 2 - 8;

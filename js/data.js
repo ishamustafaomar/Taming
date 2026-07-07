@@ -81,9 +81,11 @@ T.data = (function () {
     spike:     { name: 'Wooden Spike',  icon: 'spike',     unlockAge: 3, kind: 'build',  cost: { wood: 10, stone: 6 },  hp: 260, br: 34, dmg: 9 },
     slingshot: { name: 'Slingshot',     icon: 'slingshot', unlockAge: 4, kind: 'ranged', dmg: 9, range: 460, cd: 0.6, cost: { food: 1 } },
     windmill:  { name: 'Windmill',      icon: 'windmill',  unlockAge: 5, kind: 'build',  cost: { wood: 30, stone: 12 }, hp: 380, br: 36, gp: 1 },
-    sword:     { name: 'Sword',         icon: 'sword',     unlockAge: 6, kind: 'tool',   dmg: 30, gather: 1, range: 74, cd: 0.48 },
-    goldaxe:   { name: 'Golden Axe',    icon: 'goldaxe',   unlockAge: 7, kind: 'tool',   dmg: 22, gather: 3, range: 68, cd: 0.42 },
-    goldsword: { name: 'Golden Sword',  icon: 'goldsword', unlockAge: 8, kind: 'tool',   dmg: 42, gather: 1, range: 76, cd: 0.46 },
+    // NOTE: tool stats must be monotonic — addXp auto-replaces the tool with the
+    // highest unlocked entry of TOOL_PROGRESSION, so each step must beat the last.
+    sword:     { name: 'Sword',         icon: 'sword',     unlockAge: 6, kind: 'tool',   dmg: 30, gather: 2, range: 74, cd: 0.48 },
+    goldaxe:   { name: 'Golden Axe',    icon: 'goldaxe',   unlockAge: 7, kind: 'tool',   dmg: 32, gather: 3, range: 74, cd: 0.42 },
+    goldsword: { name: 'Golden Sword',  icon: 'goldsword', unlockAge: 8, kind: 'tool',   dmg: 42, gather: 3, range: 76, cd: 0.46 },
   };
   // slot order in the hotbar; tools replace each other (best tool shown first slot)
   const HOTBAR = ['tool', 'apple', 'wall', 'door', 'spike', 'windmill', 'slingshot'];
