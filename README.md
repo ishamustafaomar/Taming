@@ -12,6 +12,17 @@ purposes and is not affiliated with taming.io or its creators.
 Open `index.html` in a browser — no build step, no server, no dependencies.
 (Everything also works from `file://`.)
 
+## Deploy
+
+The site is fully static, so it deploys anywhere as-is. For Vercel
+(`vercel.json` is already included — no build command, served from the root):
+
+- **Dashboard**: [vercel.com/new](https://vercel.com/new) → Import
+  `ishamustafaomar/Taming` → framework preset **Other** → Deploy.
+- **CLI**: `npx vercel --prod` from the repo root (log in when prompted).
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fishamustafaomar%2FTaming)
+
 ## What's in the game
 
 - **Main menu** — username, pet selection (Tamodex), server picker, daily
